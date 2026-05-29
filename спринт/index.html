@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sprintum</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #fcfdfd;
+            color: #2c3e50;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(160, 180, 200, 0.15);
+            border: 1px solid #edf2f7;
+        }
+
+        h1, h2 {
+            text-align: center;
+            margin-top: 0;
+            font-weight: 600;
+            color: #3a506b;
+        }
+
+        h1 { margin-bottom: 25px; font-size: 26px; }
+        h2 { font-size: 20px; }
+
+        .form-group { margin-bottom: 15px; }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 13px;
+            color: #718096;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-sizing: border-box;
+            background-color: #f8fafc;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #5a91e6;
+            background-color: #ffffff;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #5a91e6;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #4379cd;
+        }
+
+        .hidden { display: none; }
+
+        .link-wrapper {
+            text-align: center;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+
+        a {
+            color: #5a91e6;
+            text-decoration: none;
+        }
+        a:hover { text-decoration: underline; }
+
+        .task-item {
+            padding: 12px 15px;
+            border: 1px solid #edf2f7;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+
+        .task-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .task-title {
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .task-buttons { display: flex; gap: 5px; }
+
+        .task-buttons button {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+        }
+
+        .btn-danger { background-color: #e57373; }
+        .btn-danger:hover { background-color: #ef5350; }
+
+        .btn-success { background-color: #81c784; }
+        .btn-success:hover { background-color: #66bb6a; }
+
+        .status-done { opacity: 0.4; }
+        .status-done .task-title { text-decoration: line-through; }
+
+        .tag {
+            font-size: 9px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: white;
+            width: fit-content;
+        }
+        .high { background: #e57373; }
+        .medium { background: #ffb74d; }
+        .low { background: #64b5f6; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- АВТОРИЗАЦИЯ -->
+    <div id="auth-block">
+        <h1 id="main-title">Sprintum</h1>
+        <div class="form-group">
+            <label>Логин</label>
+            <input type="text" id="username" placeholder="Ваш логин">
+        </div>
+        <div class="form-group">
+            <label>Пароль</label>
+            <input type="password" id="password" placeholder="Ваш пароль">
+        </div>
+        <button id="main-auth-btn" onclick="handleAuth()">Войти</button>
+        <div class="link-wrapper">
+            <a href="#" id="toggle-auth" onclick="toggleAuthMode(event)">Создать новый аккаунт</a>
+        </div>
+    </div>
+
+    <!-- СПИСОК ЗАДАЧ -->
+    <div id="app-block" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="margin:0;">Мои задачи</h2>
+            <a href="#" onclick="logout()" style="font-size: 13px; font-weight: 500;">Выйти</a>
+        </div>
+
+        <div style="margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
+            <input type="text" id="task-title" placeholder="Новое задание...">
+            <select id="task-priority">
+                <option value="low">Низкий приоритет</option>
+                <option value="medium" selected>Средний приоритет</option>
+                <option value="high">Высокий приоритет</option>
+            </select>
+            <button onclick="createTask()">Добавить в список</button>
+        </div>
+
+        <div id="tasks-list"></div>
+    </div>
+</div>
+<script>
+    let currentUserId = null;
+    let isLoginMode = true;
+
+    function toggleAuthMode(e) {
+        e.preventDefault();
+        isLoginMode = !isLoginMode;
+        if (isLoginMode) {
+            document.getElementById("main-title").innerText = "Sprintum";
+            document.getElementById("main-auth-btn").innerText = "Войти";
+            document.getElementById("toggle-auth").innerText = "Создать новый аккаунт";
+        } else {
+            document.getElementById("main-title").innerText = "Регистрация";
+            document.getElementById("main-auth-btn").innerText = "Зарегистрироваться";
+            document.getElementById("toggle-auth").innerText = "Уже есть аккаунт? Войти";
+        }
+    }
+
+        async function handleAuth() {
+        const username = document.getElementById("username").value;
+        const password = document.getElementById("password").value;
+
+        // СТРОГО прописываем пути с префиксом /auth, как в твоих роутерах FastAPI
+        const endpoint = isLoginMode ? "/auth/login" : "/auth/register";
+
+        if (!username || !password) {
+            alert("Пожалуйста, заполните все поля");
+            return;
+        }
+
+        try {
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: username, password: password })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.detail || "Произошла ошибка операции");
+                return;
+            }
+
+            if (isLoginMode) {
+                currentUserId = data.user_id;
+                document.getElementById("auth-block").classList.add("hidden");
+                document.getElementById("app-block").classList.remove("hidden");
+                loadTasks();
+            } else {
+                alert("Учетная запись успешно создана!");
+                isLoginMode = true;
+                document.getElementById("main-title").innerText = "Sprintum";
+                document.getElementById("main-auth-btn").innerText = "Войти";
+                document.getElementById("toggle-auth").innerText = "Создать новый аккаунт";
+            }
+        } catch (err) {
+            alert("Не удалось связаться с сервером");
+        }
+    }
+
+
+    async function loadTasks() {
+        try {
+            const response = await fetch("/tasks");
+            const tasks = await response.json();
+            const listContainer = document.getElementById("tasks-list");
+            listContainer.innerHTML = "";
+
+            const userTasks = tasks.filter(function(t) {
+                return t.user_id === currentUserId;
+            });
+
+            if (userTasks.length === 0) {
+                listContainer.innerHTML = "<p style='text-align:center; color:#a0aec0; font-size:13px; margin-top:20px;'>Задач пока нет</p>";
+                return;
+            }
+
+            userTasks.forEach(function(task) {
+                const isDone = task.status === "done";
+
+                const itemDiv = document.createElement("div");
+                itemDiv.className = "task-item";
+                if (isDone) {
+                    itemDiv.classList.add("status-done");
+                }
+
+                const infoDiv = document.createElement("div");
+                infoDiv.className = "task-info";
+
+                const tagSpan = document.createElement("span");
+                tagSpan.className = "tag " + task.priority;
+
+                if (task.priority === "high") tagSpan.innerText = "высокий";
+                if (task.priority === "medium") tagSpan.innerText = "средний";
+                if (task.priority === "low") tagSpan.innerText = "низкий";
+
+                const titleDiv = document.createElement("div");
+                titleDiv.className = "task-title";
+                titleDiv.innerText = task.title;
+
+                infoDiv.appendChild(tagSpan);
+                infoDiv.appendChild(titleDiv);
+
+                const buttonsDiv = document.createElement("div");
+                buttonsDiv.className = "task-buttons";
+
+                if (!isDone) {
+                    const successBtn = document.createElement("button");
+                    successBtn.className = "btn-success";
+                    successBtn.innerText = "✓";
+                    successBtn.onclick = function() {
+                        updateStatus(task.id, "done");
+                    };
+                    buttonsDiv.appendChild(successBtn);
+                }
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.className = "btn-danger";
+                deleteBtn.innerText = "✕";
+                deleteBtn.onclick = function() {
+                    deleteTask(task.id);
+                };
+                buttonsDiv.appendChild(deleteBtn);
+
+                itemDiv.appendChild(infoDiv);
+                itemDiv.appendChild(buttonsDiv);
+                listContainer.appendChild(itemDiv);
+            });
+        } catch (err) {
+            console.error("Ошибка рендеринга списка", err);
+        }
+    }
+
+    async function createTask() {
+        const title = document.getElementById("task-title").value;
+        const priority = document.getElementById("task-priority").value;
+        if (!title) {
+            alert("Введите описание задачи");
+            return;
+        }
+
+        try {
+            const response = await fetch("/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: currentUserId, title: title, priority: priority })
+            });
+            if (response.ok) {
+                document.getElementById("task-title").value = "";
+                loadTasks();
+            }
+        } catch (err) {
+            alert("Ошибка отправки структуры данных");
+        }
+    }
+
+    async function updateStatus(id, status) {
+        try {
+            const response = await fetch("/tasks/" + id + "?new_status=" + status, { method: "PATCH" });
+            if (response.ok) loadTasks();
+        } catch (err) {
+            alert("Ошибка изменения статуса объекта");
+        }
+    }
+
+    async function deleteTask(id) {
+        try {
+            const response = await fetch("/tasks/" + id, { method: "DELETE" });
+            if (response.ok) loadTasks();
+        } catch (err) {
+            alert("Ошибка удаления объекта из базы данных");
+        }
+    }
+
+    function logout() {
+        currentUserId = null;
+        document.getElementById("username").value = "";
+        document.getElementById("password").value = "";
+        document.getElementById("app-block").classList.add("hidden");
+        document.getElementById("auth-block").classList.remove("hidden");
+    }
+</script>
+</body>
+</html>
